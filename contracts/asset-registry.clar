@@ -1,8 +1,6 @@
 ;; AssetRegistry: An NFT contract for tracking heavy construction equipment.
 ;; Each piece of equipment is represented by a unique NFT.
 
-(impl-trait .sip-009-nft-trait.nft-trait)
-
 ;; --- Constants and Errors ---
 (define-constant ERR-NOT-AUTHORIZED (err u101))
 (define-constant ERR-TOKEN-NOT-FOUND (err u102))
@@ -16,7 +14,7 @@
 ;; Map to store token URIs
 (define-map token-uris uint (string-utf8 256))
 
-;; --- SIP-009 Trait Implementation ---
+;; --- SIP-009 Compatible Functions ---
 
 ;; Get the last token ID.
 (define-read-only (get-last-token-id)
@@ -74,4 +72,14 @@
 ;; Get contract owner
 (define-read-only (get-contract-owner)
   (ok CONTRACT-OWNER)
+)
+
+;; Burn a token (only owner can burn)
+(define-public (burn (token-id uint))
+  (begin
+    (asserts! (is-eq (some tx-sender) (nft-get-owner? asset-registry-nft token-id)) ERR-NOT-AUTHORIZED)
+    (try! (nft-burn? asset-registry-nft token-id tx-sender))
+    (map-delete token-uris token-id)
+    (ok true)
+  )
 )

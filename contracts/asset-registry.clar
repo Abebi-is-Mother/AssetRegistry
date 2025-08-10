@@ -5,6 +5,7 @@
 (define-constant ERR-NOT-AUTHORIZED (err u101))
 (define-constant ERR-TOKEN-NOT-FOUND (err u102))
 (define-constant ERR-INVALID-RECIPIENT (err u103))
+(define-constant ERR-INVALID-METADATA (err u104))
 (define-constant CONTRACT-OWNER tx-sender)
 
 ;; --- Data Storage ---
@@ -36,6 +37,9 @@
   (begin
     (asserts! (is-eq tx-sender sender) ERR-NOT-AUTHORIZED)
     (asserts! (not (is-eq sender recipient)) ERR-INVALID-RECIPIENT)
+    (asserts! (> token-id u0) ERR-TOKEN-NOT-FOUND)
+    (asserts! (<= token-id (var-get last-token-id)) ERR-TOKEN-NOT-FOUND)
+    (asserts! (is-some (nft-get-owner? asset-registry-nft token-id)) ERR-TOKEN-NOT-FOUND)
     (try! (nft-transfer? asset-registry-nft token-id sender recipient))
     (ok true)
   )
@@ -48,6 +52,7 @@
   (begin
     (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED)
     (asserts! (not (is-eq recipient tx-sender)) ERR-INVALID-RECIPIENT)
+    (asserts! (> (len metadata-uri) u0) ERR-INVALID-METADATA)
     (let ((new-id (+ (var-get last-token-id) u1)))
       (try! (nft-mint? asset-registry-nft new-id recipient))
       (map-set token-uris new-id metadata-uri)
@@ -77,6 +82,8 @@
 ;; Burn a token (only owner can burn)
 (define-public (burn (token-id uint))
   (begin
+    (asserts! (> token-id u0) ERR-TOKEN-NOT-FOUND)
+    (asserts! (<= token-id (var-get last-token-id)) ERR-TOKEN-NOT-FOUND)
     (asserts! (is-eq (some tx-sender) (nft-get-owner? asset-registry-nft token-id)) ERR-NOT-AUTHORIZED)
     (try! (nft-burn? asset-registry-nft token-id tx-sender))
     (map-delete token-uris token-id)
